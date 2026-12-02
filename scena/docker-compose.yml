@@ -1,0 +1,27 @@
+services:
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://scena:scena@db:5432/scena
+      S3_ENDPOINT: http://s3:8333
+      S3_KEY: scena
+      S3_SECRET: scena-secret
+      S3_BUCKET: scena
+      ADMIN_LOGIN: admin_01
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+    depends_on:
+      db: { condition: service_healthy }
+      s3: { condition: service_started }
+    restart: on-failure
+    ports: ["127.0.0.1:8000:8000"]
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: scena, POSTGRES_PASSWORD: scena, POSTGRES_DB: scena }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "scena"], interval: 3s, retries: 20 }
+  s3:
+    image: chrislusf/seaweedfs
+    command: server -s3 -dir=/data
+    volumes: ["s3:/data"]
+
+volumes: { db: {}, s3: {} }
